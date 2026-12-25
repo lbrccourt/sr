@@ -48,13 +48,26 @@
 <script>
   // ลิงก์ Web App (Deploy → Manage deployments) · ถ้า Deploy ใหม่จนได้ลิงก์ใหม่ ให้แก้บรรทัดนี้บรรทัดเดียว
   var APP = 'https://script.google.com/a/macros/coj.go.th/s/AKfycbx7DLOi64q_se0PcnjZb84efDTqCYpOxg5SaKRns4MUOoC0rxFu7MAnMrMQu8D9kz-3_Q/exec';
+  var URL_ = APP + location.search, KEY = 'lbrc_direct_until';
   var f = document.getElementById('app'), w = document.getElementById('wait'), m = document.getElementById('msg'), d = document.getElementById('direct');
-  d.href = APP;
-  // Google ส่งหน้าระบบมาเป็น 2 ชั้น: onload ครั้งแรก = กรอบของ Google, หน้าระบบจริงตามมาทันทีหลังจากนั้น
-  f.onload = function () { setTimeout(function () { f.className = 'on'; w.className = 'off'; }, 250); };
-  f.src = APP + location.search;
-  setTimeout(function () { m.textContent = 'กำลังเชื่อมต่อเซิร์ฟเวอร์ Google… เปิดครั้งแรกของวันอาจใช้เวลาสักครู่'; }, 4000);
-  setTimeout(function () { m.textContent = 'ยังโหลดไม่เสร็จ ถ้ารอนานเกินไป กดปุ่มด้านล่างเพื่อเปิดระบบโดยตรง'; d.style.display = 'inline-block'; }, 15000);
+  d.href = URL_;
+  function get(k){ try { return +localStorage.getItem(k) || 0 } catch (e) { return 0 } }
+  function set(k,v){ try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch (e) {} }
+  function direct(){ m.textContent = 'กำลังเปิดระบบ…'; location.replace(URL_); }
+  /* เบราว์เซอร์ที่เปิดระบบในกรอบไม่ได้ (Safari/iPhone, LINE, โหมดไม่ระบุตัวตน ฯลฯ บล็อกคุกกี้ Google ในกรอบ)
+     → จำไว้ 3 วัน แล้วครั้งต่อไปเปิดระบบโดยตรงทันที ไม่ต้องรอ */
+  if (get(KEY) > Date.now()) { direct(); }
+  else {
+    var ok = false;
+    window.addEventListener('message', function (e) {
+      if (ok || !e.data || e.data.lbrc !== 'ready' || !/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) return;
+      ok = true; set(KEY, 0); f.className = 'on'; w.className = 'off';
+    });
+    f.src = URL_;
+    setTimeout(function () { if (!ok) m.textContent = 'กำลังเชื่อมต่อเซิร์ฟเวอร์ Google…'; }, 3000);
+    // ไม่ขึ้นภายใน 9 วินาที = เบราว์เซอร์นี้เปิดในกรอบไม่ได้ → เปิดระบบโดยตรงให้อัตโนมัติ
+    setTimeout(function () { if (!ok) { set(KEY, Date.now() + 3 * 864e5); direct(); } }, 9000);
+  }
 </script>
 </body>
 </html>
